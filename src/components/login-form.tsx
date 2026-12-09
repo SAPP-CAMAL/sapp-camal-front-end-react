@@ -15,6 +15,7 @@ import { loginAction } from "@/features/security/server/actions/security.actions
 import { revalidatePathAction } from "@/features/security/server/actions/revalidate.action";
 import { useSlaughterhouseInfo } from "@/features/slaughterhouse-info";
 import { useEffect, useState } from "react";
+import { SESSION_EXPIRED_REASON } from "@/lib/session-expired";
 
 function getLoginErrorMessage(statusCode: number | undefined, fallbackMessage: string) {
   if (statusCode === 400 || statusCode === 401) {
@@ -73,6 +74,18 @@ export function LoginForm({
       remember: false,
     },
   });
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("reason") !== SESSION_EXPIRED_REASON) return;
+    // The root Toaster mounts after this page, so the toast is deferred until it subscribes.
+    const timer = setTimeout(() => {
+      url.searchParams.delete("reason");
+      window.history.replaceState(null, "", url.pathname + url.search);
+      toast.warning("Su sesión ha expirado. Por favor, inicie sesión nuevamente.", { duration: 8000 });
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Cargar identificador recordado al montar el componente
   useEffect(() => {

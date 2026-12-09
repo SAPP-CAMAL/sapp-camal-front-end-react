@@ -1,5 +1,7 @@
 
 import ky, { Options, type KyInstance } from 'ky'
+import { getStoredRefreshToken, isAuthEndpoint, isTokenExpiring, refreshAccessToken } from './token-refresh'
+import { SESSION_EXPIRED_LOGIN_URL } from './session-expired'
 
 function normalizeApiBase(raw: string | undefined) {
     const base = (raw ?? "").trim()
@@ -158,8 +160,12 @@ function createKyClient(prefixUrl: string): KyInstance {
         hooks: {
             beforeRequest: [
                 async request => {
-                    const token = await getAccessToken()
+                    let token = await getAccessToken()
                     if (!token) return
+
+                    if (!isAuthEndpoint(request.url) && isTokenExpiring(token) && getStoredRefreshToken()) {
+                        token = (await refreshAccessToken(prefixUrl)) ?? token
+                    }
 
                     try {
                         request.headers.set("Authorization", `Bearer ${token}`)
@@ -235,6 +241,15 @@ function createKyClient(prefixUrl: string): KyInstance {
                             return response
                         }
 
+                        if (!isAuthEndpoint(request.url) && getStoredRefreshToken()) {
+                            const renewed = await refreshAccessToken(prefixUrl)
+                            if (renewed) {
+                                request.headers.set("Authorization", `Bearer ${renewed}`)
+                                const retried = await ky(request, { retry: 0, throwHttpErrors: false })
+                                if (retried.status !== 401) return retried
+                            }
+                        }
+
                         // Limpiar datos de sesión antes de redirigir para evitar bucles infinitos
                         console.warn("[HTTP] 401 Unauthorized detected. Clearing session...", {
                             method,
@@ -242,7 +257,7 @@ function createKyClient(prefixUrl: string): KyInstance {
                             status: response.status,
                         })
                         clearAuthData()
-                        window.location.href = "/auth/login"
+                        window.location.href = SESSION_EXPIRED_LOGIN_URL
                     }
                     return response
                 }
