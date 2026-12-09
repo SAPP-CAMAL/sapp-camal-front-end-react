@@ -187,7 +187,7 @@ export function LoginForm({
         window.localStorage.setItem("accessToken", accessToken);
         window.localStorage.setItem("refreshToken", refreshToken);
         window.localStorage.setItem("user", userJson);
-        // Limpiar el rol activo para que siempre muestre el primer rol del listado al iniciar sesión
+        // Limpiar el rol guardado en el navegador: el rol activo lo decide el backend (el último con el que trabajó)
         window.localStorage.removeItem("activeRoleId");
         window.localStorage.removeItem("activeRoleName");
         window.dispatchEvent(new CustomEvent("active-role-changed", { detail: { id: null, name: null } }));
