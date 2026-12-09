@@ -8,6 +8,8 @@ export type FinancialChargeSyncStatus =
   | "ANULADO"
   | "NO_ANULABLE";
 
+export type FinancialChargeBillingStatus = "PENDIENTE_FACTURAR" | "EN_FACTURACION" | "FACTURADO" | "ANULADO";
+
 export type FinancialCharge = {
   id: number;
   externalRef: string;
@@ -28,6 +30,12 @@ export type FinancialCharge = {
   attempts: number;
   lastMessage: string | null;
   sentAt: string | null;
+  billingStatus: FinancialChargeBillingStatus | null;
+  batchNumber: string | null;
+  invoiceNumber: string | null;
+  invoiceDate: string | null;
+  billingMessage: string | null;
+  billingUpdatedAt: string | null;
 };
 
 export type FinancialChargeSyncSummary = {
@@ -37,7 +45,14 @@ export type FinancialChargeSyncSummary = {
   rejected: number;
   cancelled: number;
   errors: number;
+  billingUpdated: number;
+  billingError?: string;
   message?: string;
+};
+
+export type FinancialChargeBillingRefresh = {
+  updated: number;
+  error?: string;
 };
 
 export type FinancialChargeConfigStatus = {

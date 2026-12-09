@@ -1,11 +1,17 @@
 import { http } from "@/lib/ky";
 import type { CommonHttpResponsePagination, CommonHttpResponseSingle } from "@/features/people/domain";
-import type { FinancialCharge, FinancialChargeConfigStatus, FinancialChargeSyncSummary } from "../../domain/financial-charge.types";
+import type {
+  FinancialCharge,
+  FinancialChargeBillingRefresh,
+  FinancialChargeConfigStatus,
+  FinancialChargeSyncSummary,
+} from "../../domain/financial-charge.types";
 
 export type SearchParamsFinancialCharges = {
   page?: number;
   limit?: number;
   syncStatus?: string;
+  billingStatus?: string;
   fromDate?: string;
   toDate?: string;
   search?: string;
@@ -27,6 +33,10 @@ export function syncFinancialChargesService(date?: string) {
 
 export function retryFinancialChargeService(id: number) {
   return http.post(`${BASE}/${id}/retry`).json<CommonHttpResponseSingle<FinancialCharge>>();
+}
+
+export function refreshFinancialBillingService() {
+  return http.post(`${BASE}/refresh-billing`).json<CommonHttpResponseSingle<FinancialChargeBillingRefresh>>();
 }
 
 export function getFinancialChargesConfigService() {

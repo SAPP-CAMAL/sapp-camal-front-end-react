@@ -1,7 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2Icon, ReceiptTextIcon, RotateCcwIcon, SearchIcon, SendIcon, TriangleAlertIcon } from "lucide-react";
+import {
+  Loader2Icon,
+  ReceiptTextIcon,
+  RefreshCwIcon,
+  RotateCcwIcon,
+  SearchIcon,
+  SendIcon,
+  TriangleAlertIcon,
+} from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
 import { useDebouncedCallback } from "use-debounce";
@@ -16,11 +24,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { getApiErrorMessage } from "@/lib/error-handler";
 import { cn } from "@/lib/utils";
 
-import { CHARGE_STATUS, FINANCIAL_CHARGES_LIST_TAG, RETRYABLE_STATUSES } from "../constants/financial-charge-status";
+import {
+  BILLING_STATUS,
+  CHARGE_STATUS,
+  FINANCIAL_CHARGES_LIST_TAG,
+  RETRYABLE_STATUSES,
+} from "../constants/financial-charge-status";
 import type { FinancialCharge, FinancialChargeSyncStatus } from "../domain/financial-charge.types";
 import {
   getFinancialChargesConfigService,
   getFinancialChargesService,
+  refreshFinancialBillingService,
   retryFinancialChargeService,
   syncFinancialChargesService,
 } from "../server/db/financial-charges.service";
@@ -37,9 +51,37 @@ function StatusBadge({ status }: { status: FinancialChargeSyncStatus }) {
   );
 }
 
+function billingDetail(charge: FinancialCharge): string | null {
+  switch (charge.billingStatus) {
+    case "EN_FACTURACION":
+      return charge.batchNumber ? `Lote ${charge.batchNumber}` : null;
+    case "FACTURADO":
+      return [charge.invoiceNumber && `Factura ${charge.invoiceNumber}`, charge.invoiceDate].filter(Boolean).join(" · ") || null;
+    case "ANULADO":
+      return charge.billingMessage;
+    default:
+      return null;
+  }
+}
+
+function BillingStatus({ charge }: { charge: FinancialCharge }) {
+  if (!charge.billingStatus) return <span className="text-xs text-gray-400">Sin enviar</span>;
+  const info = BILLING_STATUS[charge.billingStatus];
+  const detail = billingDetail(charge);
+  return (
+    <div className="space-y-0.5">
+      <span title={info.hint} className={cn("inline-flex rounded-full px-2 py-0.5 text-xs font-medium", info.className)}>
+        {info.label}
+      </span>
+      {detail && <div className="text-xs text-gray-500">{detail}</div>}
+    </div>
+  );
+}
+
 export function FinancialChargesManagement() {
   const queryClient = useQueryClient();
   const [syncing, setSyncing] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [retrying, setRetrying] = useState<number | null>(null);
 
   const [searchParams, setSearchParams] = useQueryStates(
@@ -48,6 +90,7 @@ export function FinancialChargesManagement() {
       limit: parseAsInteger.withDefault(10),
       search: parseAsString.withDefault(""),
       syncStatus: parseAsString.withDefault(""),
+      billingStatus: parseAsString.withDefault(""),
       fromDate: parseAsString.withDefault(""),
       toDate: parseAsString.withDefault(""),
     },
@@ -62,6 +105,7 @@ export function FinancialChargesManagement() {
         limit: searchParams.limit,
         ...(!!searchParams.search && { search: searchParams.search }),
         ...(!!searchParams.syncStatus && { syncStatus: searchParams.syncStatus }),
+        ...(!!searchParams.billingStatus && { billingStatus: searchParams.billingStatus }),
         ...(!!searchParams.fromDate && { fromDate: searchParams.fromDate }),
         ...(!!searchParams.toDate && { toDate: searchParams.toDate }),
       }),
@@ -73,6 +117,7 @@ export function FinancialChargesManagement() {
   });
   const config = configQuery.data?.data;
   const blocked = !config || !config.enabled || config.missing.length > 0;
+  const notConfigured = !config || config.missing.length > 0;
 
   const debounceSearch = useDebouncedCallback((text: string) => setSearchParams({ search: text, page: 1 }), 500);
   const invalidate = () => queryClient.invalidateQueries({ queryKey: [FINANCIAL_CHARGES_LIST_TAG] });
@@ -85,14 +130,29 @@ export function FinancialChargesManagement() {
         toast.warning("El envío al Sistema Financiero está deshabilitado (FINANCIERO_BILLING_ENABLED).");
       } else {
         toast.success(
-          `Enviados ${data.sent}, rechazados ${data.rejected}, anulados ${data.cancelled}, con error ${data.errors}.`,
+          `Enviados ${data.sent}, rechazados ${data.rejected}, anulados ${data.cancelled}, con error ${data.errors}. Estados de facturación actualizados: ${data.billingUpdated}.`,
         );
+        if (data.billingError) toast.warning(data.billingError);
       }
       invalidate();
     } catch (error: unknown) {
       toast.error((await getApiErrorMessage(error)) ?? "No se pudo enviar los cargos.");
     } finally {
       setSyncing(false);
+    }
+  }
+
+  async function handleRefresh() {
+    setRefreshing(true);
+    try {
+      const { data } = await refreshFinancialBillingService();
+      if (data.error) toast.warning(data.error);
+      else toast.success(`Estados de facturación actualizados: ${data.updated}.`);
+      invalidate();
+    } catch (error: unknown) {
+      toast.error((await getApiErrorMessage(error)) ?? "No se pudo actualizar el estado de facturación.");
+    } finally {
+      setRefreshing(false);
     }
   }
 
@@ -138,10 +198,21 @@ export function FinancialChargesManagement() {
             solos cada hora al cerrar el día.
           </p>
         </div>
-        <Button onClick={handleSync} disabled={syncing || blocked} className="w-full sm:w-auto">
-          {syncing ? <Loader2Icon className="animate-spin" /> : <SendIcon />}
-          Enviar ahora
-        </Button>
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          <Button
+            variant="outline"
+            onClick={handleRefresh}
+            disabled={refreshing || syncing || notConfigured}
+            className="w-full sm:w-auto"
+          >
+            {refreshing ? <Loader2Icon className="animate-spin" /> : <RefreshCwIcon />}
+            Actualizar estado
+          </Button>
+          <Button onClick={handleSync} disabled={syncing || refreshing || blocked} className="w-full sm:w-auto">
+            {syncing ? <Loader2Icon className="animate-spin" /> : <SendIcon />}
+            Enviar ahora
+          </Button>
+        </div>
       </section>
 
       {config && (config.missing.length > 0 || !config.enabled) && (
@@ -167,9 +238,11 @@ export function FinancialChargesManagement() {
       <Card className="mb-4 gap-2 py-3">
         <CardHeader className="gap-0.5 px-4">
           <CardTitle className="text-sm">Filtros de Búsqueda</CardTitle>
-          <CardDescription>Por introductor, marca, estado del envío o fecha de faenamiento.</CardDescription>
+          <CardDescription>
+            Por introductor, marca, estado del envío, estado de facturación o fecha de faenamiento.
+          </CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-3 px-4 sm:grid-cols-2 lg:grid-cols-4">
+        <CardContent className="grid gap-3 px-4 sm:grid-cols-2 lg:grid-cols-5">
           <div className="flex flex-col">
             <label className="mb-1 text-sm font-medium text-gray-700">Buscar</label>
             <div className="relative">
@@ -183,7 +256,7 @@ export function FinancialChargesManagement() {
             </div>
           </div>
           <div className="flex flex-col">
-            <label className="mb-1 text-sm font-medium text-gray-700">Estado</label>
+            <label className="mb-1 text-sm font-medium text-gray-700">Estado del envío</label>
             <Select
               value={searchParams.syncStatus || ALL}
               onValueChange={(value) => setSearchParams({ syncStatus: value === ALL ? "" : value, page: 1 })}
@@ -194,6 +267,25 @@ export function FinancialChargesManagement() {
               <SelectContent>
                 <SelectItem value={ALL}>Todos</SelectItem>
                 {Object.entries(CHARGE_STATUS).map(([value, info]) => (
+                  <SelectItem key={value} value={value}>
+                    {info.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col">
+            <label className="mb-1 text-sm font-medium text-gray-700">Facturación</label>
+            <Select
+              value={searchParams.billingStatus || ALL}
+              onValueChange={(value) => setSearchParams({ billingStatus: value === ALL ? "" : value, page: 1 })}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>Todos</SelectItem>
+                {Object.entries(BILLING_STATUS).map(([value, info]) => (
                   <SelectItem key={value} value={value}>
                     {info.label}
                   </SelectItem>
@@ -237,7 +329,8 @@ export function FinancialChargesManagement() {
                   <TableHead className="text-right">Cant.</TableHead>
                   <TableHead className="text-right">Precio</TableHead>
                   <TableHead className="text-right">Total</TableHead>
-                  <TableHead>Estado</TableHead>
+                  <TableHead>Envío</TableHead>
+                  <TableHead>Facturación</TableHead>
                   <TableHead>Detalle</TableHead>
                   <TableHead className="text-center">Acciones</TableHead>
                 </TableRow>
@@ -245,7 +338,7 @@ export function FinancialChargesManagement() {
               <TableBody>
                 {query.isLoading ? (
                   <TableRow>
-                    <TableCell colSpan={10} className="h-32 animate-pulse text-center">
+                    <TableCell colSpan={11} className="h-32 animate-pulse text-center">
                       Cargando datos...
                     </TableCell>
                   </TableRow>
@@ -270,13 +363,16 @@ export function FinancialChargesManagement() {
                       <TableCell>
                         <StatusBadge status={charge.syncStatus} />
                       </TableCell>
+                      <TableCell>
+                        <BillingStatus charge={charge} />
+                      </TableCell>
                       <TableCell className="max-w-[240px] text-xs text-gray-600">{charge.lastMessage}</TableCell>
                       <TableCell className="text-center">{retryButton(charge)}</TableCell>
                     </TableRow>
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={10} className="h-32 text-center text-gray-500">
+                    <TableCell colSpan={11} className="h-32 text-center text-gray-500">
                       No hay cargos para los filtros seleccionados
                     </TableCell>
                   </TableRow>
@@ -312,6 +408,10 @@ export function FinancialChargesManagement() {
                       <div className="text-sm">
                         {charge.quantity} x {money(charge.unitPrice)} ={" "}
                         <span className="font-semibold">{money(charge.total)}</span>
+                      </div>
+                      <div className="flex items-start gap-2 text-sm">
+                        <span className="text-gray-500">Facturación:</span>
+                        <BillingStatus charge={charge} />
                       </div>
                       {charge.lastMessage && <p className="text-xs text-gray-600">{charge.lastMessage}</p>}
                       {retryButton(charge) && <div className="flex justify-end">{retryButton(charge)}</div>}
