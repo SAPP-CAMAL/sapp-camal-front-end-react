@@ -144,7 +144,7 @@ export async function setUserRoleAction(roleId: number) {
             maxAge: 60 * 60 * 24 * 30,
         });
 
-        cookieStore.set("user", JSON.stringify(response.data), {
+        cookieStore.set("user", serializeUserCookie(response.data), {
             httpOnly: false,
             secure: isProduction,
             sameSite: "lax",
