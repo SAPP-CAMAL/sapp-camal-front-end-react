@@ -1,5 +1,6 @@
 "use server";
 
+import { serializeUserCookie } from "@/lib/user-cookie";
 import { HTTPError } from "ky";
 import { cookies } from "next/headers";
 import { ssrPostJson } from "@/lib/ky-ssr";
@@ -41,7 +42,7 @@ export async function loginAction(body: { identifier: string; password: string }
                 maxAge: 60 * 60 * 24 * 30, // 30 días
             });
 
-            const userJson = JSON.stringify(loginData);
+            const userJson = serializeUserCookie(loginData);
             cookieStore.set("user", userJson, {
                 httpOnly: false,
                 secure: isProduction,

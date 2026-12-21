@@ -5,6 +5,7 @@ import {
   Bell,
   ChevronsUpDown,
   CreditCard,
+  KeyRound,
   LogOut,
   PowerOff,
   Sparkles,
@@ -41,6 +42,7 @@ import { logoutAction } from "@/features/security/server/actions/security.action
 import { useRouter } from "next/navigation";
 import { LoginResponse } from "@/features/security/domain";
 import { fixUtf8 } from "@/lib/utils";
+import { isLicenseOwner } from "@/features/license/utils/license-owner";
 
 
 async function performLogout(navigate: ReturnType<typeof useRouter>) {
@@ -164,6 +166,12 @@ export function NavUser({ user }: { user: LoginResponse }) {
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator /> */}
+            {isLicenseOwner(user.user.userName) && (
+              <DropdownMenuItem onClick={() => navigate.push("/dashboard/licencia")}>
+                <KeyRound />
+                Licencia del sistema
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem onClick={() => performLogout(navigate)}>
               <LogOut />
               Cerrar Sesión

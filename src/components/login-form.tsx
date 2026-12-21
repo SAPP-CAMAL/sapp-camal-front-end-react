@@ -1,5 +1,6 @@
 "use client";
 
+import { serializeUserCookie } from "@/lib/user-cookie";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,6 +15,7 @@ import { toast } from "sonner";
 import { loginAction } from "@/features/security/server/actions/security.actions";
 import { useSlaughterhouseInfo } from "@/features/slaughterhouse-info";
 import { useEffect, useState } from "react";
+import { LICENSE_NOTICE_SEEN_KEY } from "@/features/license/utils/license-owner";
 
 function getLoginErrorMessage(statusCode: number | undefined, fallbackMessage: string) {
   if (statusCode === 400 || statusCode === 401) {
@@ -73,6 +75,10 @@ export function LoginForm({
     },
   });
 
+  useEffect(() => {
+    window.sessionStorage.removeItem(LICENSE_NOTICE_SEEN_KEY);
+  }, []);
+
   // Cargar identificador recordado al montar el componente
   useEffect(() => {
     const savedIdentifier = localStorage.getItem("rememberedIdentifier");
@@ -124,7 +130,7 @@ export function LoginForm({
 
       const accessToken = resp.data.accessToken;
       const refreshToken = resp.data.refreshToken;
-      const userJson = JSON.stringify(resp.data);
+      const userJson = serializeUserCookie(resp.data);
 
       // --- CAMBIO 1: Configuración de cookies más permisiva para evitar bloqueos ---
       // Usamos "Lax" en lugar de "Strict" para asegurar que la cookie viaje en la redirección inmediata.
@@ -173,7 +179,7 @@ export function LoginForm({
         window.localStorage.setItem("accessToken", accessToken);
         window.localStorage.setItem("refreshToken", refreshToken);
         window.localStorage.setItem("user", userJson);
-        // Limpiar el rol activo para que siempre muestre el primer rol del listado al iniciar sesión
+        // Limpiar el rol guardado en el navegador: el rol activo lo decide el backend (el último con el que trabajó)
         window.localStorage.removeItem("activeRoleId");
         window.localStorage.removeItem("activeRoleName");
         window.dispatchEvent(new CustomEvent("active-role-changed", { detail: { id: null, name: null } }));
