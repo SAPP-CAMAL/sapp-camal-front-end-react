@@ -4,6 +4,7 @@ import * as React from "react";
 import { ChevronsUpDown, Check } from "lucide-react";
 import Image from 'next/image'
 import { cn, fixUtf8 } from "@/lib/utils";
+import { LICENSE_NOTICE_SEEN_KEY } from "@/features/license/utils/license-owner";
 
 
 import {
@@ -205,6 +206,7 @@ function RoleItem({ role, isActive, onSelect }: { role: any; isActive: boolean; 
 
           await revalidatePathAction("/dashboard");
 
+          window.sessionStorage.removeItem(LICENSE_NOTICE_SEEN_KEY);
           router.push("/dashboard");
 
           toast.success("Cambio de rol exitoso");

@@ -1,5 +1,6 @@
 
 import ky, { Options, type KyInstance } from 'ky'
+import { LICENSE_EXPIRED_CODE, LICENSE_EXPIRED_URL } from '@/features/license/utils/license-owner'
 
 function normalizeApiBase(raw: string | undefined) {
     const base = (raw ?? "").trim()
@@ -211,6 +212,12 @@ function createKyClient(prefixUrl: string): KyInstance {
                             // Logging deshabilitado para evitar mensajes en consola
                             // console.error("[HTTP] Request failed", debug)
                         }
+                    }
+
+                    if (response.status === 403 && bodyText.includes(LICENSE_EXPIRED_CODE) && !request.url.includes('/security/login')) {
+                        clearAuthData()
+                        window.location.href = LICENSE_EXPIRED_URL
+                        return response
                     }
 
                     if (response.status === 401) {
