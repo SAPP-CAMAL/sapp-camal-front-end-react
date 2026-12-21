@@ -1,7 +1,9 @@
 /**
- * Valor de la cookie `user`: la respuesta del login sin el estado de la licencia. Ese estado se consulta aparte
- * (`/license/status`) y, dentro de la cookie, hacia que la cabecera Set-Cookie superara el limite de nginx (502).
+ * Valor de la cookie `user`: solo los datos que la app lee de ella (usuario y rol activo). Los tokens ya viajan en
+ * sus propias cookies y el estado de licencia se consulta aparte; repetirlos aqui hacia que la cabecera Set-Cookie
+ * superara el limite de nginx y el login respondiera 502.
  */
 export function serializeUserCookie(data: object): string {
-  return JSON.stringify(Object.fromEntries(Object.entries(data).filter(([key]) => key !== "license")));
+  const { user, activeRole } = data as { user?: unknown; activeRole?: unknown };
+  return JSON.stringify({ user, activeRole });
 }
