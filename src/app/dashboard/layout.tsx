@@ -2,6 +2,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import React from "react";
 import { getAdministrationMenusService } from "@/features/modules/server/db/modules.queries";
+import { logoutAction } from "@/features/security/server/actions/security.actions";
+import { LICENSE_EXPIRED_URL } from "@/features/license/utils/license-owner";
 import { DashboardLayoutClient } from "./dashboard-layout-client";
 
 export default async function DashboardLayout({
@@ -23,6 +25,10 @@ export default async function DashboardLayout({
   try {
     menus = await getAdministrationMenusService();
   } catch (error) {
+    if ((error as { response?: { status?: number } })?.response?.status === 403) {
+      await logoutAction();
+      redirect(LICENSE_EXPIRED_URL);
+    }
     console.error("Error loading menus:", error);
     // Proporcionar un valor por defecto si falla
     menus = { data: [] };
