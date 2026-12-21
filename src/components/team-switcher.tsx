@@ -4,6 +4,7 @@ import * as React from "react";
 import { ChevronsUpDown, Check } from "lucide-react";
 import Image from 'next/image'
 import { cn, fixUtf8 } from "@/lib/utils";
+import { LICENSE_NOTICE_SEEN_KEY } from "@/features/license/utils/license-owner";
 
 
 import {
@@ -191,6 +192,7 @@ function RoleItem({ role, isActive, onSelect }: { role: Role; isActive: boolean;
             // a purgar esa copia a tiempo antes de que el router muestre la ruta destino — se veía
             // "acceso denegado" con el rol nuevo ya activo. Un reload completo elimina el problema
             // de raíz en vez de perseguir la invalidación parcial de la caché del router.
+            window.sessionStorage.removeItem(LICENSE_NOTICE_SEEN_KEY);
             window.location.href = "/dashboard";
           } catch (error) {
             toast.error("No se pudo cambiar de rol. Intente nuevamente.");
