@@ -5,3 +5,4 @@ export const LICENSE_EXPIRED_URL = "/auth/license-expired";
 export function isLicenseOwner(userName?: string | null): boolean {
   return !!userName && userName.trim().toLowerCase() === LICENSE_OWNER_USERNAME;
 }
+export const LICENSE_NOTICE_SEEN_KEY = "license-notice-seen";

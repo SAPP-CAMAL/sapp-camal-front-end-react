@@ -1,32 +1,40 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
 import { CloudAlertIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { LICENSE_NOTICE_SEEN_KEY } from "../utils/license-owner";
 import { useLicenseStatus } from "../hooks/use-license-status";
 import { getLicenseTone, LICENSE_TONE_STYLES } from "../utils/license-tone";
 
 export function LicenseNoticeDialog() {
-  const pathname = usePathname();
   const { data: status } = useLicenseStatus();
   const [open, setOpen] = useState(false);
 
   const hasNotice = !!status?.message && (status.stage === "EXPIRING" || status.stage === "GRACE");
 
   useEffect(() => {
-    setOpen(pathname === "/dashboard" && hasNotice);
-  }, [pathname, hasNotice]);
+    if (!hasNotice || window.sessionStorage.getItem(LICENSE_NOTICE_SEEN_KEY)) return;
+    setOpen(true);
+  }, [hasNotice]);
+
+  const close = () => {
+    window.sessionStorage.setItem(LICENSE_NOTICE_SEEN_KEY, "1");
+    setOpen(false);
+  };
 
   if (!status || !hasNotice) return null;
 
   const styles = LICENSE_TONE_STYLES[getLicenseTone(status)];
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="w-[95vw] sm:max-w-md">
+    <Dialog open={open} onOpenChange={(value) => !value && close()}>
+      <DialogContent
+        className="w-[95vw] sm:max-w-md"
+        onInteractOutside={(event) => event.preventDefault()}
+        onEscapeKeyDown={(event) => event.preventDefault()}>
         <DialogHeader>
           <DialogTitle className={cn("flex items-center gap-2", styles.title)}>
             <CloudAlertIcon className="size-5" />
@@ -37,7 +45,7 @@ export function LicenseNoticeDialog() {
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button onClick={() => setOpen(false)}>Entendido</Button>
+          <Button onClick={close}>Entendido</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

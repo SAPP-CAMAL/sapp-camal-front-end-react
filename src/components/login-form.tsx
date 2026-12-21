@@ -15,6 +15,7 @@ import { loginAction } from "@/features/security/server/actions/security.actions
 import { revalidatePathAction } from "@/features/security/server/actions/revalidate.action";
 import { useSlaughterhouseInfo } from "@/features/slaughterhouse-info";
 import { useEffect, useState } from "react";
+import { LICENSE_NOTICE_SEEN_KEY } from "@/features/license/utils/license-owner";
 import { SESSION_EXPIRED_REASON } from "@/lib/session-expired";
 
 function getLoginErrorMessage(statusCode: number | undefined, fallbackMessage: string) {
@@ -74,6 +75,10 @@ export function LoginForm({
       remember: false,
     },
   });
+
+  useEffect(() => {
+    window.sessionStorage.removeItem(LICENSE_NOTICE_SEEN_KEY);
+  }, []);
 
   useEffect(() => {
     const url = new URL(window.location.href);
