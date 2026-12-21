@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { LICENSE_NOTICE_SEEN_KEY } from "../utils/license-owner";
+import { LicenseMessage } from "./license-message";
 import { useLicenseStatus } from "../hooks/use-license-status";
 import { getLicenseTone, LICENSE_TONE_STYLES } from "../utils/license-tone";
 
@@ -41,7 +42,7 @@ export function LicenseNoticeDialog() {
             {status.stage === "GRACE" ? "Su licencia ha vencido" : "Su licencia está por vencer"}
           </DialogTitle>
           <DialogDescription className="pt-2 text-sm leading-relaxed text-foreground">
-            {status.message}
+            <LicenseMessage text={status.message ?? ""} />
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

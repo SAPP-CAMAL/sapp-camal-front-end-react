@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronDownIcon, CloudAlertIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { LicenseMessage } from "./license-message";
 import { useLicenseStatus } from "../hooks/use-license-status";
 import { getLicenseTone, LICENSE_TONE_STYLES } from "../utils/license-tone";
 
@@ -44,7 +45,7 @@ export function LicenseBanner() {
               <ChevronDownIcon className="size-4" />
             </button>
           </div>
-          <p className="text-xs leading-relaxed">{status.message}</p>
+          <p className="text-xs leading-relaxed"><LicenseMessage text={status.message} /></p>
         </div>
       )}
     </div>
