@@ -12,6 +12,8 @@ import { AdministrationMenu } from "@/features/modules/domain/module.domain";
 import { useInactivityMonitor } from "@/hooks/use-inactivity-monitor";
 import { InactivityModal } from "@/components/inactivity-modal";
 import { performClientLogout } from "@/lib/auth-logout";
+import { LicenseBanner } from "@/features/license/components/license-banner";
+import { LicenseNoticeDialog } from "@/features/license/components/license-notice-dialog";
 import { useRouter } from "next/navigation";
 import { useState, useCallback } from "react";
 
@@ -47,6 +49,8 @@ export function DashboardLayoutClient({
   return (
     <SidebarProvider>
       <InactivityModal isOpen={isInactive} onLogout={handleLogout} />
+      <LicenseNoticeDialog />
+      <LicenseBanner />
       <AppSidebar menus={menus} user={user} />
       <SidebarInset>
         <div className="min-h-screen flex flex-col">

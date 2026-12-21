@@ -5,6 +5,7 @@ import { getAdministrationMenusService } from "@/features/modules/server/db/modu
 import { isPathAllowedByMenus } from "@/features/modules/utils/menu-access";
 import { logoutAction } from "@/features/security/server/actions/security.actions";
 import { AccessDenied } from "@/components/access-denied";
+import { isLicenseOwner, LICENSE_EXPIRED_URL } from "@/features/license/utils/license-owner";
 import { DashboardLayoutClient } from "./dashboard-layout-client";
 
 export default async function DashboardLayout({
@@ -26,6 +27,10 @@ export default async function DashboardLayout({
   try {
     menus = await getAdministrationMenusService();
   } catch (error) {
+    if ((error as { response?: { status?: number } })?.response?.status === 403) {
+      await logoutAction();
+      redirect(LICENSE_EXPIRED_URL);
+    }
     console.error("Error loading menus:", error);
     // Proporcionar un valor por defecto si falla
     menus = { data: [] };
@@ -44,7 +49,9 @@ export default async function DashboardLayout({
   // en su rol, aunque las escriba manualmente en la URL (el sidebar solo las oculta,
   // no impedía navegar a ellas directamente).
   const pathname = (await headers()).get("x-pathname") ?? "/dashboard";
-  const allowed = isPathAllowedByMenus(menus.data, pathname);
+  const allowed =
+    isPathAllowedByMenus(menus.data, pathname) ||
+    (pathname === "/dashboard/licencia" && isLicenseOwner(userData?.user?.userName));
 
   return (
     <DashboardLayoutClient menus={menus.data} user={userData}>
