@@ -39,9 +39,9 @@ export function LicenseNoticeDialog() {
         <DialogHeader>
           <DialogTitle className={cn("flex items-center gap-2", styles.title)}>
             <CloudAlertIcon className="size-5" />
-            {status.stage === "GRACE" ? "Su licencia ha vencido" : "Su licencia está por vencer"}
+            {status.stage === "GRACE" ? "Su licencia ha vencido" : "Notificación de vencimiento de licencia"}
           </DialogTitle>
-          <DialogDescription className="pt-2 text-sm leading-relaxed text-foreground">
+          <DialogDescription className="whitespace-pre-line pt-2 text-sm leading-relaxed text-foreground">
             <LicenseMessage text={status.message ?? ""} />
           </DialogDescription>
         </DialogHeader>

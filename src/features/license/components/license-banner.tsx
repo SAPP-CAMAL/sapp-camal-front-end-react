@@ -45,7 +45,7 @@ export function LicenseBanner() {
               <ChevronDownIcon className="size-4" />
             </button>
           </div>
-          <p className="text-xs leading-relaxed"><LicenseMessage text={status.message} /></p>
+          <p className="whitespace-pre-line text-xs leading-relaxed"><LicenseMessage text={status.message} /></p>
         </div>
       )}
     </div>
