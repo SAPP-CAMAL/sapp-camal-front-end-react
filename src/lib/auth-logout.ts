@@ -1,3 +1,4 @@
+import { LICENSE_NOTICE_SEEN_KEY } from "@/features/license/utils/license-owner";
 import { logoutAction } from "@/features/security/server/actions/security.actions";
 
 /**
@@ -12,6 +13,7 @@ export async function performClientLogout() {
   }
 
   if (typeof window !== "undefined") {
+    window.sessionStorage.removeItem(LICENSE_NOTICE_SEEN_KEY);
     window.localStorage.removeItem("accessToken");
     window.localStorage.removeItem("refreshToken");
     window.localStorage.removeItem("user");

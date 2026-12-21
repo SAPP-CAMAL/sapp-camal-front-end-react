@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { loginAction } from "@/features/security/server/actions/security.actions";
 import { useSlaughterhouseInfo } from "@/features/slaughterhouse-info";
 import { useEffect, useState } from "react";
+import { LICENSE_NOTICE_SEEN_KEY } from "@/features/license/utils/license-owner";
 
 function getLoginErrorMessage(statusCode: number | undefined, fallbackMessage: string) {
   if (statusCode === 400 || statusCode === 401) {
@@ -72,6 +73,10 @@ export function LoginForm({
       remember: false,
     },
   });
+
+  useEffect(() => {
+    window.sessionStorage.removeItem(LICENSE_NOTICE_SEEN_KEY);
+  }, []);
 
   // Cargar identificador recordado al montar el componente
   useEffect(() => {
@@ -173,7 +178,7 @@ export function LoginForm({
         window.localStorage.setItem("accessToken", accessToken);
         window.localStorage.setItem("refreshToken", refreshToken);
         window.localStorage.setItem("user", userJson);
-        // Limpiar el rol activo para que siempre muestre el primer rol del listado al iniciar sesión
+        // Limpiar el rol guardado en el navegador: el rol activo lo decide el backend (el último con el que trabajó)
         window.localStorage.removeItem("activeRoleId");
         window.localStorage.removeItem("activeRoleName");
         window.dispatchEvent(new CustomEvent("active-role-changed", { detail: { id: null, name: null } }));
