@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RequiredMark } from "@/components/ui/required-mark";
@@ -24,6 +25,22 @@ function parseWarningDays(raw: string): number[] {
     .split(",")
     .map((value) => Number(value.trim()))
     .filter((value) => Number.isInteger(value) && value > 0);
+}
+
+function toDate(value?: string): Date | null {
+  if (!value) return null;
+  const [y, m, d] = value.slice(0, 10).split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function toIso(date: Date): string {
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const dd = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${mm}-${dd}`;
+}
+
+function addOneYear(date: Date): Date {
+  return new Date(date.getFullYear() + 1, date.getMonth(), date.getDate());
 }
 
 function formatDate(value?: string): string {
@@ -47,6 +64,8 @@ export function LicenseManagement() {
 
   const {
     register,
+    control,
+    setValue,
     handleSubmit,
     reset,
     formState: { errors },
@@ -116,14 +135,43 @@ export function LicenseManagement() {
                 <Label htmlFor="startDate">
                   Inicio <RequiredMark />
                 </Label>
-                <Input id="startDate" type="date" {...register("startDate", { required: "Requerido" })} />
+                <Controller
+                  control={control}
+                  name="startDate"
+                  rules={{ required: "Requerido" }}
+                  render={({ field }) => (
+                    <DatePicker
+                      id="startDate"
+                      inputClassName="bg-secondary"
+                      selected={toDate(field.value)}
+                      onChange={(date) => {
+                        if (!date) return;
+                        field.onChange(toIso(date));
+                        setValue("endDate", toIso(addOneYear(date)), { shouldValidate: true });
+                      }}
+                    />
+                  )}
+                />
                 {errors.startDate && <p className="text-xs text-destructive">{errors.startDate.message}</p>}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="endDate">
                   Fin <RequiredMark />
                 </Label>
-                <Input id="endDate" type="date" {...register("endDate", { required: "Requerido" })} />
+                <Controller
+                  control={control}
+                  name="endDate"
+                  rules={{ required: "Requerido" }}
+                  render={({ field }) => (
+                    <DatePicker
+                      id="endDate"
+                      inputClassName="bg-secondary"
+                      selected={toDate(field.value)}
+                      onChange={(date) => date && field.onChange(toIso(date))}
+                    />
+                  )}
+                />
+                <p className="text-xs text-muted-foreground">Se calcula a un año del inicio; puede modificarse.</p>
                 {errors.endDate && <p className="text-xs text-destructive">{errors.endDate.message}</p>}
               </div>
               <div className="space-y-2">
