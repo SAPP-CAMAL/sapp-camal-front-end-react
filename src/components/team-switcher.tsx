@@ -1,5 +1,6 @@
 "use client";
 
+import { serializeUserCookie } from "@/lib/user-cookie";
 import * as React from "react";
 import { ChevronsUpDown, Check } from "lucide-react";
 import Image from 'next/image'
@@ -201,7 +202,7 @@ function RoleItem({ role, isActive, onSelect }: { role: any; isActive: boolean; 
           await Promise.all([
             window.cookieStore.set("accessToken", resp.data.accessToken),
             window.cookieStore.set("refreshToken", resp.data.refreshToken),
-            window.cookieStore.set("user", JSON.stringify(resp.data)),
+            window.cookieStore.set("user", serializeUserCookie(resp.data)),
           ]);
 
           await revalidatePathAction("/dashboard");
