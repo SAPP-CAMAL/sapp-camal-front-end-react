@@ -1,5 +1,6 @@
 "use client";
 
+import { serializeUserCookie } from "@/lib/user-cookie";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -143,7 +144,7 @@ export function LoginForm({
 
       const accessToken = resp.data.accessToken;
       const refreshToken = resp.data.refreshToken;
-      const userJson = JSON.stringify(resp.data);
+      const userJson = serializeUserCookie(resp.data);
 
       // --- CAMBIO 1: Configuración de cookies más permisiva para evitar bloqueos ---
       // Usamos "Lax" en lugar de "Strict" para asegurar que la cookie viaje en la redirección inmediata.
